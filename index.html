@@ -61,6 +61,11 @@ h2{font-size:15px;font-weight:600;margin:0 0 10px;color:var(--mute)}
   background:var(--card);color:var(--ink);cursor:pointer}
 .btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .btn:focus-visible,input:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+.btn.danger{color:var(--err)}
+.btn.danger-fill{background:var(--err);border-color:var(--err);color:#fff}
+.power .actions{justify-content:stretch}.power .actions .btn{flex:1 1 140px}
+#confirm{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+#confirm p{margin:0 0 12px}
 .link{background:none;border:0;color:var(--mute);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;min-height:44px}
 #toast{position:fixed;left:50%;bottom:max(env(safe-area-inset-bottom),20px);transform:translate(-50%,140%);background:var(--ink);color:var(--bg);
   padding:12px 18px;border-radius:12px;font-size:15px;transition:transform .25s,visibility .25s;max-width:calc(100% - 32px);visibility:hidden}
@@ -104,6 +109,18 @@ input{font:inherit;font-size:16px;width:100%;min-height:48px;padding:0 14px;bord
       <h2>Réveils programmés</h2>
       <ul class="plan" id="plan"><li><span>En attente du PC…</span></li></ul>
       <p id="days"></p>
+    </section>
+
+    <section class="card power">
+      <h2>Alimentation</h2>
+      <div class="actions">
+        <button class="btn" data-p="restart">Redémarrer</button>
+        <button class="btn danger" data-p="shutdown">Arrêt complet</button>
+      </div>
+      <div id="confirm" hidden>
+        <p id="cTxt"></p>
+        <div class="actions"><button class="btn" id="cNo">Annuler</button><button class="btn danger-fill" id="cYes">Confirmer</button></div>
+      </div>
     </section>
 
     <div class="actions"><button class="link" id="reset">Changer de canal</button></div>
@@ -176,8 +193,11 @@ function render() {
   else if (awake && pending && want === 'on') { title = 'Allumage…'; sub = 'Le PC lance Claude Remote Control.'; }
   else if (awake && pending) { title = 'Mise en veille…'; sub = 'Le PC va se mettre en veille.'; }
   else if (awake) { title = 'Allumé'; sub = st.mode === 'on' ? 'Prêt à être piloté à distance.' : 'Allumé sur place.'; }
+  else if (!awake && !pending && st.power === 'shutdown') { title = 'Éteint'; sub = 'Arrêt complet : rallumage uniquement avec le bouton du PC.'; }
+  else if (!awake && !pending && st.power === 'restart' && now - at < 10 * 60e3) { title = 'Redémarrage…'; sub = 'Le PC revient dans une à deux minutes.'; }
+  else if (!awake && !pending && st.power === 'restart') { title = 'Pas de nouvelles'; sub = `Redémarrage lancé ${ago(now - at)}, sans retour du PC.`; }
   else if (stale && !pending) { title = 'Pas de nouvelles'; sub = `Dernier signe de vie ${ago(now - at)}. Le PC est peut-être en veille ou éteint.`; }
-  else if (want === 'on') { title = 'Allumage demandé'; sub = nw ? `Il s'allumera au prochain réveil, ${when(nw)}.` : 'Planning en pause : il ne se réveillera pas seul.'; }
+  else if (want === 'on') { title = 'Allumage demandé'; sub = st && st.power === 'shutdown' ? "Le PC est complètement éteint : il ne s'allumera qu'avec son bouton." : nw ? `Il s'allumera au prochain réveil, ${when(nw)}.` : 'Planning en pause : il ne se réveillera pas seul.'; }
   else { title = 'En veille'; sub = nw ? `Prochain réveil ${when(nw)}.` : 'Planning en pause.'; }
 
   $('state').textContent = title; $('sub').textContent = sub;
@@ -186,7 +206,7 @@ function render() {
   sw.classList.toggle('pending', pending);
   $('refresh').hidden = !awake;
 
-  $('next').textContent = !st ? '—' : awake && want === 'on' ? 'PC allumé' : nw ? when(nw) : 'Planning en pause';
+  $('next').textContent = !st ? '—' : !awake && st.power === 'shutdown' ? 'Aucun (PC éteint)' : awake && want === 'on' ? 'PC allumé' : nw ? when(nw) : 'Planning en pause';
   const c = $('claude');
   c.textContent = !st ? '—' : awake && st.claude ? 'Actif' : awake ? 'Arrêté' : 'En veille';
   c.className = awake && st.claude ? 'ok-t' : '';
@@ -248,6 +268,28 @@ $('sw').addEventListener('click', async () => {
 });
 $('refresh').addEventListener('click', async () => {
   try { await send('status'); toast('État demandé au PC'); } catch { toast("Échec de l'envoi."); }
+});
+// Redémarrage / arrêt complet, avec confirmation dans la page
+const POWER = {
+  restart: { cmd: 'redemarrage', btn: 'Redémarrer', ok: 'Redémarrage demandé',
+    txt: 'Redémarrer le PC ? Les applications ouvertes seront fermées sans enregistrer. Il redevient pilotable en une à deux minutes.' },
+  shutdown: { cmd: 'arret', btn: 'Éteindre', ok: 'Arrêt complet demandé',
+    txt: "Éteindre complètement le PC ? Les applications seront fermées sans enregistrer, et il ne pourra plus être rallumé à distance : il faudra appuyer sur son bouton." }
+};
+let powerAsk = null;
+document.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => {
+  powerAsk = b.dataset.p;
+  const p = POWER[powerAsk], at = st ? Date.parse(st.at) : 0;
+  const awake = !!(st && st.awake && Date.now() - at < ALIVE_MS), nw = nextWake(st && st.planning);
+  $('cTxt').textContent = p.txt + (awake ? '' : nw ? ` Le PC est en veille : ce sera fait à son prochain réveil, ${when(nw)}.` : ' Le PC est en veille et le planning est en pause : rien ne se passera avant son prochain réveil.');
+  $('cYes').textContent = p.btn;
+  $('confirm').hidden = false;
+}));
+$('cNo').addEventListener('click', () => { $('confirm').hidden = true; powerAsk = null; });
+$('cYes').addEventListener('click', async () => {
+  const p = POWER[powerAsk]; if (!p) return;
+  $('confirm').hidden = true; powerAsk = null;
+  try { await send(p.cmd); toast(p.ok); } catch { toast("Échec de l'envoi. Vérifiez la connexion."); }
 });
 $('reset').addEventListener('click', () => { $('topicIn').value = topic || ''; $('setup').hidden = false; $('app').hidden = true; $('net').hidden = true; });
 $('setupForm').addEventListener('submit', e => {
