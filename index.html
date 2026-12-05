@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f5f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101214" media="(prefers-color-scheme: dark)">
+<meta name="robots" content="noindex">
+<title>PC de Lille</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f5f2,#101214);--ink:light-dark(#121417,#eef0ee);--mute:light-dark(#5d6461,#9aa19d);
+  --card:light-dark(#ffffff,#1a1d20);--line:light-dark(#e3e5e1,#2a2e32);
+  --plate:light-dark(#fbfbf9,#23272b);--track:light-dark(#d9dcd8,#3a3f44);
+  --on:#16a34a;--onglow:rgba(22,163,74,.35);--warn:#d97706;--err:#dc2626}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding:max(env(safe-area-inset-top),16px) 16px max(env(safe-area-inset-bottom),24px);min-height:100dvh;-webkit-tap-highlight-color:transparent}
+main{max-width:440px;margin:0 auto;display:grid;gap:14px}
+header{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 0}
+h1{font-size:22px;font-weight:700;margin:0;letter-spacing:-.01em}
+.net{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--mute)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.net.ok .dot{background:var(--on)}.net.ko .dot{background:var(--err)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px}
+.hero{display:grid;justify-items:center;text-align:center;gap:18px;padding-block:28px 24px}
+#state{font-size:34px;line-height:1.05;font-weight:700;margin:0;letter-spacing:-.02em;text-wrap:balance}
+#sub{margin:-8px 0 0;color:var(--mute);font-size:16px;text-wrap:balance}
+/* L'interrupteur : une plaque murale, le levier monte pour allumer */
+.plate{border:0;background:var(--plate);width:150px;height:226px;border-radius:30px;display:grid;place-items:center;cursor:pointer;
+  box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 10px 30px rgba(0,0,0,.12),0 2px 6px rgba(0,0,0,.08);transition:box-shadow .3s}
+.plate:focus-visible{outline:3px solid var(--on);outline-offset:4px}
+.track{position:relative;width:86px;height:158px;border-radius:43px;background:var(--track);transition:background .25s;
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.18)}
+.knob{position:absolute;left:8px;top:82px;width:70px;height:68px;border-radius:34px;background:#fff;
+  box-shadow:0 4px 10px rgba(0,0,0,.25),0 -2px 0 rgba(0,0,0,.06) inset;transition:top .28s cubic-bezier(.3,1.4,.5,1)}
+.knob::after{content:"";position:absolute;left:50%;top:50%;width:22px;height:3px;margin:-1.5px 0 0 -11px;border-radius:2px;background:#c9ccc8}
+.plate[aria-checked=true] .track{background:var(--on)}
+.plate[aria-checked=true] .knob{top:8px}
+.plate[aria-checked=true]{box-shadow:0 0 0 8px var(--onglow),0 10px 30px rgba(0,0,0,.12)}
+.plate.pending .track{background:repeating-linear-gradient(135deg,var(--track) 0 10px,transparent 10px 20px),var(--warn)}
+.plate:disabled{opacity:.5;cursor:default}
+.rows{display:grid;gap:0;margin:0;padding:6px 22px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:13px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row dt{color:var(--mute);font-size:15px}.row dd{margin:0;font-weight:600;text-align:right;white-space:nowrap}
+.ok-t{color:var(--on)}.warn-t{color:var(--warn)}
+h2{font-size:15px;font-weight:600;margin:0 0 10px;color:var(--mute)}
+.plan{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.plan li{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
+.plan span:last-child{color:var(--mute);white-space:nowrap}
+#days{margin:12px 0 0;font-size:14px;color:var(--mute)}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink);cursor:pointer}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+.link{background:none;border:0;color:var(--mute);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;min-height:44px}
+#toast{position:fixed;left:50%;bottom:max(env(safe-area-inset-bottom),20px);transform:translate(-50%,140%);background:var(--ink);color:var(--bg);
+  padding:12px 18px;border-radius:12px;font-size:15px;transition:transform .25s;max-width:calc(100% - 32px)}
+#toast.show{transform:translate(-50%,0)}
+#setup{display:grid;gap:14px}
+#setup p{margin:0;color:var(--mute)}
+input{font:inherit;font-size:16px;width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>PC de Lille</h1>
+    <div class="net" id="net"><span class="dot"></span><span id="netTxt">Connexion…</span></div>
+  </header>
+
+  <section class="card" id="setup" hidden>
+    <h2 style="margin:0;color:var(--ink);font-size:18px">Configuration</h2>
+    <p>Saisissez le nom de votre canal ntfy. Il reste enregistré sur ce téléphone uniquement.</p>
+    <form id="setupForm"><input id="topicIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="nom-du-canal" aria-label="Nom du canal ntfy"></form>
+    <div class="actions"><button class="btn primary" form="setupForm">Enregistrer</button></div>
+  </section>
+
+  <div id="app" hidden>
+    <section class="card hero">
+      <p id="state">…</p>
+      <p id="sub"></p>
+      <button class="plate" id="sw" role="switch" aria-checked="false" aria-label="Interrupteur du PC"><span class="track"><span class="knob"></span></span></button>
+      <div class="actions"><button class="btn" id="refresh" hidden>Actualiser l'état</button></div>
+    </section>
+
+    <dl class="card rows">
+      <div class="row"><dt>Prochain réveil</dt><dd id="next">—</dd></div>
+      <div class="row"><dt>Claude Remote Control</dt><dd id="claude">—</dd></div>
+      <div class="row"><dt>Dernier contact</dt><dd id="seen">—</dd></div>
+    </dl>
+
+    <section class="card">
+      <h2>Réveils programmés</h2>
+      <ul class="plan" id="plan"><li><span>En attente du PC…</span></li></ul>
+      <p id="days"></p>
+    </section>
+
+    <div class="actions"><button class="link" id="reset">Changer de canal</button></div>
+  </div>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const SRV = 'https://ntfy.sh', ALIVE_MS = 70 * 60e3;
+const JOURS = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const $ = id => document.getElementById(id);
+const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+let topic = get('pcl-topic'), st = get('pcl-status'), cmd = get('pcl-cmd'), es = null;
+
+const hm = d => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+function when(d) {
+  const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate());
+  const n = Math.round((day(d) - day(new Date())) / 864e5);
+  return (n === 0 ? "aujourd'hui" : n === 1 ? 'demain' : JOURS[d.getDay()]) + ' à ' + hm(d);
+}
+function ago(ms) {
+  const m = Math.round(ms / 60e3);
+  if (m < 1) return "à l'instant";
+  if (m < 60) return `il y a ${m} min`;
+  const h = Math.round(m / 60);
+  return h < 48 ? `il y a ${h} h` : `il y a ${Math.round(h / 24)} j`;
+}
+// Prochain réveil calculé à partir du planning publié par le PC
+function nextWake(p, from = new Date()) {
+  if (!p || p.actif === false) return null;
+  const plages = p.plages || [{ debut: p.debut, fin: p.fin, intervalleMinutes: p.intervalleMinutes }];
+  const jours = (p.jours || []).map(j => JOURS.indexOf(String(j).toLowerCase()));
+  for (let k = 0; k < 8; k++) {
+    const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + k);
+    if (!jours.includes(d.getDay())) continue;
+    let best = null;
+    for (const r of plages) {
+      const [h1, m1] = r.debut.split(':').map(Number), [h2, m2] = r.fin.split(':').map(Number);
+      let end = h2 * 60 + m2; const start = h1 * 60 + m1; if (end <= start) end += 1440;
+      for (let t = start; t <= end; t += Number(r.intervalleMinutes)) {
+        const w = new Date(d.getTime() + t * 60e3);
+        if (w > from && (!best || w < best)) { best = w; break; }
+      }
+    }
+    if (best) return best;
+  }
+  return null;
+}
+const parseCmd = s => {
+  s = String(s || '').trim().toLowerCase();
+  if (/^(on|allume|reveil|réveil|start)$/.test(s)) return 'on';
+  if (/^(off|veille|eteins|éteins|stop)$/.test(s)) return 'off';
+  return null;
+};
+
+function render() {
+  const now = Date.now(), at = st ? Date.parse(st.at) : 0;
+  const awake = !!(st && st.awake && now - at < ALIVE_MS);
+  const pending = !!(cmd && cmd.time > at && cmd.c !== (st && st.mode));
+  const want = pending ? cmd.c : (st ? st.mode : 'off');
+  const nw = nextWake(st && st.planning);
+  let title, sub;
+  if (!st && !pending) { title = 'État inconnu'; sub = "Le PC n'a encore rien publié. Patientez jusqu'à son prochain réveil."; }
+  else if (awake && want === 'on') { title = pending ? 'Allumage…' : 'Allumé'; sub = pending ? 'Le PC lance Claude Remote Control.' : 'Prêt à être piloté à distance.'; }
+  else if (awake && pending) { title = 'Mise en veille…'; sub = 'Le PC va se mettre en veille.'; }
+  else if (awake) { title = 'Allumé sur place'; sub = "Quelqu'un l'utilise : il ne sera pas mis en veille."; }
+  else if (st && st.awake && want === 'on' && !pending) { title = 'Pas de nouvelles'; sub = `Dernier signe de vie ${ago(now - at)}. Le PC est peut-être éteint.`; }
+  else if (want === 'on') { title = 'Allumage demandé'; sub = nw ? `Il s'allumera au prochain réveil, ${when(nw)}.` : 'Planning en pause : il ne se réveillera pas seul.'; }
+  else { title = 'En veille'; sub = nw ? `Prochain réveil ${when(nw)}.` : 'Planning en pause.'; }
+
+  $('state').textContent = title; $('sub').textContent = sub;
+  const sw = $('sw');
+  sw.setAttribute('aria-checked', want === 'on');
+  sw.classList.toggle('pending', pending);
+  $('refresh').hidden = !awake;
+
+  $('next').textContent = awake && want === 'on' ? 'PC allumé' : nw ? when(nw) : 'Planning en pause';
+  const c = $('claude');
+  c.textContent = !st ? '—' : awake && st.claude ? 'Actif' : awake ? 'Arrêté' : 'En veille';
+  c.className = awake && st.claude ? 'ok-t' : '';
+  $('seen').textContent = st ? ago(now - at) : '—';
+
+  const p = st && st.planning;
+  if (p) {
+    const pl = p.plages || [{ debut: p.debut, fin: p.fin, intervalleMinutes: p.intervalleMinutes }];
+    $('plan').innerHTML = '';
+    for (const r of pl) {
+      const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span');
+      a.textContent = `${r.debut.replace(':', ' h ')} → ${r.fin === '00:00' ? 'minuit' : r.fin.replace(':', ' h ')}`;
+      const n = Number(r.intervalleMinutes);
+      b.textContent = n % 60 === 0 ? (n === 60 ? 'toutes les heures' : `toutes les ${n / 60} h`) : `toutes les ${n} min`;
+      li.append(a, b); $('plan').append(li);
+    }
+    $('days').textContent = p.actif === false ? 'Planning en pause.' : 'Jours : ' + (p.jours || []).join(', ') + '.';
+  }
+}
+
+function setNet(s) {
+  $('net').className = 'net ' + (s === true ? 'ok' : s === false ? 'ko' : '');
+  $('netTxt').textContent = s === true ? 'Connecté' : s === false ? 'Hors ligne' : 'Connexion…';
+}
+function connect() {
+  if (es) es.close();
+  setNet(null);
+  es = new EventSource(`${SRV}/${encodeURIComponent(topic)},${encodeURIComponent(topic + '-etat')}/sse?since=12h`);
+  es.onopen = () => setNet(true);
+  es.onerror = () => setNet(false);
+  es.onmessage = e => {
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (m.event !== 'message') return;
+    if (m.topic === topic + '-etat') {
+      try { const s = JSON.parse(m.message); if (!st || Date.parse(s.at) >= Date.parse(st.at)) { st = s; put('pcl-status', st); } } catch {}
+    } else if (!m.title) {
+      const c = parseCmd(m.message), t = m.time * 1000;
+      if (c && (!cmd || t > cmd.time + 5000)) { cmd = { c, time: t }; put('pcl-cmd', cmd); }
+    }
+    render();
+  };
+}
+async function send(body) {
+  const r = await fetch(`${SRV}/${encodeURIComponent(topic)}`, { method: 'POST', body });
+  if (!r.ok) throw new Error(r.status);
+}
+let tt;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2800); }
+
+$('sw').addEventListener('click', async () => {
+  const sw = $('sw'), next = sw.getAttribute('aria-checked') === 'true' ? 'off' : 'on';
+  const prev = cmd;
+  cmd = { c: next, time: Date.now() }; put('pcl-cmd', cmd); render();
+  if (navigator.vibrate) navigator.vibrate(15);
+  sw.disabled = true;
+  try { await send(next); toast(next === 'on' ? 'Demande d’allumage envoyée' : 'Demande de mise en veille envoyée'); }
+  catch { cmd = prev; put('pcl-cmd', cmd); render(); toast("Échec de l'envoi. Vérifiez la connexion."); }
+  finally { sw.disabled = false; }
+});
+$('refresh').addEventListener('click', async () => {
+  try { await send('status'); toast('État demandé au PC'); } catch { toast("Échec de l'envoi."); }
+});
+$('reset').addEventListener('click', () => { $('topicIn').value = topic || ''; $('setup').hidden = false; $('app').hidden = true; });
+$('setupForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('topicIn').value.trim();
+  if (!/^[A-Za-z0-9_-]{8,64}$/.test(v)) { toast('Nom de canal invalide'); return; }
+  if (v !== topic) { st = null; cmd = null; put('pcl-status', null); put('pcl-cmd', null); }
+  topic = v; put('pcl-topic', topic); start();
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && topic) { connect(); render(); } });
+setInterval(render, 30e3);
+
+function start() {
+  $('setup').hidden = !!topic; $('app').hidden = !topic;
+  if (topic) { render(); connect(); }
+}
+start();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
