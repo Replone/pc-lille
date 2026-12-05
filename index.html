@@ -166,14 +166,17 @@ function render() {
   const now = Date.now(), at = st ? Date.parse(st.at) : 0;
   const awake = !!(st && st.awake && now - at < ALIVE_MS);
   const pending = !!(cmd && cmd.time > at && cmd.c !== (st && st.mode));
-  const want = pending ? cmd.c : (st ? st.mode : 'off');
+  // L'interrupteur montre si le PC est réellement allumé (à distance ou à la main),
+  // ou la demande en attente tant que le PC ne l'a pas prise en compte.
+  const want = pending ? cmd.c : (awake ? 'on' : 'off');
+  const stale = !!(st && st.awake && !awake);
   const nw = nextWake(st && st.planning);
   let title, sub;
   if (!st && !pending) { title = 'État inconnu'; sub = "Le PC n'a encore rien publié. Patientez jusqu'à son prochain réveil."; }
-  else if (awake && want === 'on') { title = pending ? 'Allumage…' : 'Allumé'; sub = pending ? 'Le PC lance Claude Remote Control.' : 'Prêt à être piloté à distance.'; }
+  else if (awake && pending && want === 'on') { title = 'Allumage…'; sub = 'Le PC lance Claude Remote Control.'; }
   else if (awake && pending) { title = 'Mise en veille…'; sub = 'Le PC va se mettre en veille.'; }
-  else if (awake) { title = 'Allumé sur place'; sub = "Quelqu'un l'utilise : il ne sera pas mis en veille."; }
-  else if (st && st.awake && want === 'on' && !pending) { title = 'Pas de nouvelles'; sub = `Dernier signe de vie ${ago(now - at)}. Le PC est peut-être éteint.`; }
+  else if (awake) { title = 'Allumé'; sub = st.mode === 'on' ? 'Prêt à être piloté à distance.' : 'Allumé sur place.'; }
+  else if (stale && !pending) { title = 'Pas de nouvelles'; sub = `Dernier signe de vie ${ago(now - at)}. Le PC est peut-être en veille ou éteint.`; }
   else if (want === 'on') { title = 'Allumage demandé'; sub = nw ? `Il s'allumera au prochain réveil, ${when(nw)}.` : 'Planning en pause : il ne se réveillera pas seul.'; }
   else { title = 'En veille'; sub = nw ? `Prochain réveil ${when(nw)}.` : 'Planning en pause.'; }
 
