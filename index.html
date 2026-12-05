@@ -125,7 +125,7 @@ const hm = d => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digi
 function when(d) {
   const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate());
   const n = Math.round((day(d) - day(new Date())) / 864e5);
-  return (n === 0 ? "aujourd'hui" : n === 1 ? 'demain' : JOURS[d.getDay()]) + ' à ' + hm(d);
+  return (n === 0 ? "aujourd'hui" : n === 1 ? 'demain ' + JOURS[d.getDay()] : JOURS[d.getDay()]) + ' à ' + hm(d);
 }
 function ago(ms) {
   const m = Math.round(ms / 60e3);
