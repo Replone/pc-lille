@@ -183,7 +183,7 @@ function render() {
   sw.classList.toggle('pending', pending);
   $('refresh').hidden = !awake;
 
-  $('next').textContent = awake && want === 'on' ? 'PC allumé' : nw ? when(nw) : 'Planning en pause';
+  $('next').textContent = !st ? '—' : awake && want === 'on' ? 'PC allumé' : nw ? when(nw) : 'Planning en pause';
   const c = $('claude');
   c.textContent = !st ? '—' : awake && st.claude ? 'Actif' : awake ? 'Arrêté' : 'En veille';
   c.className = awake && st.claude ? 'ok-t' : '';
