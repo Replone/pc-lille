@@ -63,8 +63,8 @@ h2{font-size:15px;font-weight:600;margin:0 0 10px;color:var(--mute)}
 .btn:focus-visible,input:focus-visible{outline:3px solid var(--on);outline-offset:2px}
 .link{background:none;border:0;color:var(--mute);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;min-height:44px}
 #toast{position:fixed;left:50%;bottom:max(env(safe-area-inset-bottom),20px);transform:translate(-50%,140%);background:var(--ink);color:var(--bg);
-  padding:12px 18px;border-radius:12px;font-size:15px;transition:transform .25s;max-width:calc(100% - 32px)}
-#toast.show{transform:translate(-50%,0)}
+  padding:12px 18px;border-radius:12px;font-size:15px;transition:transform .25s,visibility .25s;max-width:calc(100% - 32px);visibility:hidden}
+#toast.show{transform:translate(-50%,0);visibility:visible}
 #setup{display:grid;gap:14px}
 #setup p{margin:0;color:var(--mute)}
 input{font:inherit;font-size:16px;width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
@@ -246,7 +246,7 @@ $('sw').addEventListener('click', async () => {
 $('refresh').addEventListener('click', async () => {
   try { await send('status'); toast('État demandé au PC'); } catch { toast("Échec de l'envoi."); }
 });
-$('reset').addEventListener('click', () => { $('topicIn').value = topic || ''; $('setup').hidden = false; $('app').hidden = true; });
+$('reset').addEventListener('click', () => { $('topicIn').value = topic || ''; $('setup').hidden = false; $('app').hidden = true; $('net').hidden = true; });
 $('setupForm').addEventListener('submit', e => {
   e.preventDefault();
   const v = $('topicIn').value.trim();
@@ -258,7 +258,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && to
 setInterval(render, 30e3);
 
 function start() {
-  $('setup').hidden = !!topic; $('app').hidden = !topic;
+  $('setup').hidden = !!topic; $('app').hidden = !topic; $('net').hidden = !topic;
   if (topic) { render(); connect(); }
 }
 start();
