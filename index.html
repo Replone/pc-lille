@@ -194,6 +194,7 @@ function render() {
   else if (awake && pending) { title = 'Mise en veille…'; sub = 'Le PC va se mettre en veille.'; }
   else if (awake) { title = 'Allumé'; sub = st.mode === 'on' ? 'Prêt à être piloté à distance.' : 'Allumé sur place.'; }
   else if (!awake && !pending && st.power === 'shutdown') { title = 'Éteint'; sub = 'Arrêt complet : rallumage uniquement avec le bouton du PC.'; }
+  else if (!awake && !pending && st.power === 'ended') { title = 'Arrêté'; sub = "Le PC a été arrêté ou redémarré depuis Windows. S'il redémarre, il réapparaît d'ici deux minutes ; sinon il faudra appuyer sur son bouton."; }
   else if (!awake && !pending && st.power === 'restart' && now - at < 10 * 60e3) { title = 'Redémarrage…'; sub = 'Le PC revient dans une à deux minutes.'; }
   else if (!awake && !pending && st.power === 'restart') { title = 'Pas de nouvelles'; sub = `Redémarrage lancé ${ago(now - at)}, sans retour du PC.`; }
   else if (stale && !pending) { title = 'Pas de nouvelles'; sub = `Dernier signe de vie ${ago(now - at)}. Le PC est peut-être en veille ou éteint.`; }
@@ -206,7 +207,7 @@ function render() {
   sw.classList.toggle('pending', pending);
   $('refresh').hidden = !awake;
 
-  $('next').textContent = !st ? '—' : !awake && st.power === 'shutdown' ? 'Aucun (PC éteint)' : awake && want === 'on' ? 'PC allumé' : nw ? when(nw) : 'Planning en pause';
+  $('next').textContent = !st ? '—' : !awake && (st.power === 'shutdown' || st.power === 'ended') ? 'Aucun (PC éteint)' : awake && want === 'on' ? 'PC allumé' : nw ? when(nw) : 'Planning en pause';
   const c = $('claude');
   c.textContent = !st ? '—' : awake && st.claude ? 'Actif' : awake ? 'Arrêté' : 'En veille';
   c.className = awake && st.claude ? 'ok-t' : '';
