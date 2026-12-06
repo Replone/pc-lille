@@ -83,7 +83,11 @@ input{font:inherit;font-size:16px;width:100%;min-height:48px;padding:0 14px;bord
   <section class="card" id="setup" hidden>
     <h2 style="margin:0;color:var(--ink);font-size:18px">Configuration</h2>
     <p>Saisissez le nom de votre canal ntfy. Il reste enregistré sur ce téléphone uniquement.</p>
-    <form id="setupForm"><input id="topicIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="nom-du-canal" aria-label="Nom du canal ntfy"></form>
+    <form id="setupForm" style="display:grid;gap:14px">
+      <input id="topicIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="nom-du-canal" aria-label="Nom du canal ntfy">
+      <p>Lien d'allumage : dans HTTP Shortcuts, appui long sur le raccourci « Allumer PC Lille » → Afficher les infos, puis copiez le lien ici.</p>
+      <input id="wakeIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http-shortcuts://…" aria-label="Lien d'allumage HTTP Shortcuts">
+    </form>
     <div class="actions"><button class="btn primary" form="setupForm">Enregistrer</button></div>
   </section>
 
@@ -112,7 +116,7 @@ input{font:inherit;font-size:16px;width:100%;min-height:48px;padding:0 14px;bord
       </div>
     </section>
 
-    <div class="actions"><button class="link" id="reset">Changer de canal</button></div>
+    <div class="actions"><button class="link" id="reset">Réglages</button></div>
   </div>
 </main>
 <div id="toast" role="status"></div>
@@ -120,14 +124,13 @@ input{font:inherit;font-size:16px;width:100%;min-height:48px;padding:0 14px;bord
 <script>
 {
 const SRV = 'https://ntfy.sh', ALIVE_MS = 70 * 60e3, PENDING_MS = 5 * 60e3;
-// Une page web ne peut pas envoyer le paquet Wake-on-LAN : l'allumage passe par un raccourci iPhone
-// (app Raccourcis) qui appelle l'appli « Wake On Lan ». Son nom doit être exactement celui-ci.
-const WAKE_SHORTCUT = 'Allumer PC Lille';
+// Une page web ne peut pas envoyer le paquet Wake-on-LAN : l'allumage passe par un raccourci de l'appli
+// Android « HTTP Shortcuts » (script wakeOnLan), ouvert par son lien http-shortcuts://<id>, saisi dans les réglages.
 const $ = id => document.getElementById(id);
 const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
-let topic = get('pcl-topic'), st = get('pcl-status'), cmd = get('pcl-cmd'), es = null;
+let topic = get('pcl-topic'), wake = get('pcl-wake'), st = get('pcl-status'), cmd = get('pcl-cmd'), es = null;
 
 function ago(ms) {
   const m = Math.round(ms / 60e3);
@@ -207,14 +210,15 @@ async function send(body) {
 let tt;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2800); }
 
-// Interrupteur : OFF = arrêt complet du PC (avec confirmation), ON = Wake-on-LAN via le raccourci iPhone
+// Interrupteur : OFF = arrêt complet du PC (avec confirmation), ON = Wake-on-LAN via HTTP Shortcuts
 $('sw').addEventListener('click', async () => {
   if (navigator.vibrate) navigator.vibrate(15);
   if ($('sw').getAttribute('aria-checked') === 'true') { ask('shutdown'); return; }
+  if (!wake) { toast("Ajoutez d'abord le lien d'allumage dans Réglages."); return; }
   cmd = { c: 'on', time: Date.now() }; put('pcl-cmd', cmd); render();
   // « on » sur le canal : si le PC est déjà réveillé mais en mode off, il passe en mode on et lance Claude
   send('on').catch(() => {});
-  location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(WAKE_SHORTCUT);
+  location.href = wake;
 });
 $('refresh').addEventListener('click', async () => {
   try { await send('status'); toast('État demandé au PC'); } catch { toast("Échec de l'envoi."); }
@@ -247,11 +251,14 @@ $('cYes').addEventListener('click', async () => {
   try { await send(p.cmd); toast(p.ok); }
   catch { cmd = prev; put('pcl-cmd', cmd); render(); toast("Échec de l'envoi. Vérifiez la connexion."); }
 });
-$('reset').addEventListener('click', () => { $('topicIn').value = topic || ''; $('setup').hidden = false; $('app').hidden = true; $('net').hidden = true; });
+$('reset').addEventListener('click', () => { $('topicIn').value = topic || ''; $('wakeIn').value = wake || ''; $('setup').hidden = false; $('app').hidden = true; $('net').hidden = true; });
 $('setupForm').addEventListener('submit', e => {
   e.preventDefault();
   const v = $('topicIn').value.trim();
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(v)) { toast('Nom de canal invalide'); return; }
+  const w = $('wakeIn').value.trim();
+  if (w && !/^http-shortcuts:\/\/\S+$/.test(w)) { toast("Le lien d'allumage doit commencer par http-shortcuts://"); return; }
+  wake = w || null; put('pcl-wake', wake);
   if (v !== topic) { st = null; cmd = null; put('pcl-status', null); put('pcl-cmd', null); }
   topic = v; put('pcl-topic', topic); start();
 });
