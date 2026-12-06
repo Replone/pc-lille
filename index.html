@@ -52,10 +52,6 @@ h1{font-size:22px;font-weight:700;margin:0;letter-spacing:-.01em}
 .row dt{color:var(--mute);font-size:15px}.row dd{margin:0;font-weight:600;text-align:right;white-space:nowrap}
 .ok-t{color:var(--on)}.warn-t{color:var(--warn)}
 h2{font-size:13px;font-weight:500;margin:0 0 10px;color:var(--mute);letter-spacing:.01em}
-.plan{display:grid;gap:8px;margin:0;padding:0;list-style:none}
-.plan li{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
-.plan span:last-child{color:var(--mute);white-space:nowrap}
-#days{margin:12px 0 0;font-size:14px;line-height:1.5;color:var(--mute)}
 .actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .btn{font:inherit;font-size:15px;font-weight:600;min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--line);
   background:var(--card);color:var(--ink);cursor:pointer}
@@ -100,22 +96,15 @@ input{font:inherit;font-size:16px;width:100%;min-height:48px;padding:0 14px;bord
     </section>
 
     <dl class="card rows">
-      <div class="row"><dt>Prochain réveil</dt><dd id="next">—</dd></div>
       <div class="row"><dt>Claude Remote Control</dt><dd id="claude">—</dd></div>
       <div class="row"><dt>Dernier contact</dt><dd id="seen">—</dd></div>
     </dl>
-
-    <section class="card">
-      <h2>Réveils programmés</h2>
-      <ul class="plan" id="plan"><li><span>En attente du PC…</span></li></ul>
-      <p id="days"></p>
-    </section>
 
     <section class="card power">
       <h2>Alimentation</h2>
       <div class="actions">
         <button class="btn" data-p="restart">Redémarrer</button>
-        <button class="btn danger" data-p="shutdown">Arrêt complet</button>
+        <button class="btn" data-p="sleep">Mise en veille</button>
       </div>
       <div id="confirm" hidden>
         <p id="cTxt"></p>
@@ -130,20 +119,16 @@ input{font:inherit;font-size:16px;width:100%;min-height:48px;padding:0 14px;bord
 
 <script>
 {
-const SRV = 'https://ntfy.sh', ALIVE_MS = 70 * 60e3;
-const JOURS = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const SRV = 'https://ntfy.sh', ALIVE_MS = 70 * 60e3, PENDING_MS = 5 * 60e3;
+// Une page web ne peut pas envoyer le paquet Wake-on-LAN : l'allumage passe par un raccourci iPhone
+// (app Raccourcis) qui appelle l'appli « Wake On Lan ». Son nom doit être exactement celui-ci.
+const WAKE_SHORTCUT = 'Allumer PC Lille';
 const $ = id => document.getElementById(id);
 const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
 let topic = get('pcl-topic'), st = get('pcl-status'), cmd = get('pcl-cmd'), es = null;
 
-const hm = d => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-function when(d) {
-  const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate());
-  const n = Math.round((day(d) - day(new Date())) / 864e5);
-  return (n === 0 ? "aujourd'hui" : n === 1 ? 'demain ' + JOURS[d.getDay()] : JOURS[d.getDay()]) + ' à ' + hm(d);
-}
 function ago(ms) {
   const m = Math.round(ms / 60e3);
   if (m < 1) return "à l'instant";
@@ -151,55 +136,35 @@ function ago(ms) {
   const h = Math.round(m / 60);
   return h < 48 ? `il y a ${h} h` : `il y a ${Math.round(h / 24)} j`;
 }
-// Prochain réveil calculé à partir du planning publié par le PC
-function nextWake(p, from = new Date()) {
-  if (!p || p.actif === false) return null;
-  const plages = p.plages || [{ debut: p.debut, fin: p.fin, intervalleMinutes: p.intervalleMinutes }];
-  const jours = (p.jours || []).map(j => JOURS.indexOf(String(j).toLowerCase()));
-  for (let k = 0; k < 8; k++) {
-    const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + k);
-    if (!jours.includes(d.getDay())) continue;
-    let best = null;
-    for (const r of plages) {
-      const [h1, m1] = r.debut.split(':').map(Number), [h2, m2] = r.fin.split(':').map(Number);
-      let end = h2 * 60 + m2; const start = h1 * 60 + m1; if (end <= start) end += 1440;
-      for (let t = start; t <= end; t += Number(r.intervalleMinutes)) {
-        const w = new Date(d.getTime() + t * 60e3);
-        if (w > from && (!best || w < best)) { best = w; break; }
-      }
-    }
-    if (best) return best;
-  }
-  return null;
-}
+// Commandes lues sur le canal : « on » = allumer, « arret » (interrupteur) ou « off » (mise en veille) = PC qui s'arrête
 const parseCmd = s => {
   s = String(s || '').trim().toLowerCase();
   if (/^(on|allume|reveil|réveil|start)$/.test(s)) return 'on';
-  if (/^(off|veille|eteins|éteins|stop)$/.test(s)) return 'off';
+  if (/^(off|veille|eteins|éteins|stop|arret|arrêt|shutdown)$/.test(s)) return 'off';
   return null;
 };
+const isAwake = () => !!(st && st.awake && Date.now() - Date.parse(st.at) < ALIVE_MS);
 
 function render() {
   const now = Date.now(), at = st ? Date.parse(st.at) : 0;
-  const awake = !!(st && st.awake && now - at < ALIVE_MS);
-  const pending = !!(cmd && cmd.time > at && cmd.c !== (st && st.mode));
+  const awake = isAwake();
+  // Demande en attente : envoyée après le dernier état publié, pas encore visible, et récente
+  // (si le PC ne répond pas en 5 min, l'interrupteur revient à l'état réel).
+  const pending = !!(cmd && cmd.time > at && now - cmd.time < PENDING_MS && (cmd.c === 'on') !== awake);
   // L'interrupteur montre si le PC est réellement allumé (à distance ou à la main),
   // ou la demande en attente tant que le PC ne l'a pas prise en compte.
   const want = pending ? cmd.c : (awake ? 'on' : 'off');
   const stale = !!(st && st.awake && !awake);
-  const nw = nextWake(st && st.planning);
   let title, sub;
-  if (!st && !pending) { title = 'État inconnu'; sub = "Le PC n'a encore rien publié. Patientez jusqu'à son prochain réveil."; }
-  else if (awake && pending && want === 'on') { title = 'Allumage…'; sub = 'Le PC lance Claude Remote Control.'; }
-  else if (awake && pending) { title = 'Mise en veille…'; sub = 'Le PC va se mettre en veille.'; }
+  if (pending && want === 'on') { title = 'Allumage…'; sub = "Le PC démarre. Il apparaîtra ici d'ici une à deux minutes."; }
+  else if (pending) { title = 'Arrêt…'; sub = "Le PC s'éteint."; }
+  else if (!st) { title = 'État inconnu'; sub = "Le PC n'a encore rien publié. Allumez-le avec l'interrupteur."; }
   else if (awake) { title = 'Allumé'; sub = st.mode === 'on' ? 'Prêt à être piloté à distance.' : 'Allumé sur place.'; }
-  else if (!awake && !pending && st.power === 'shutdown') { title = 'Éteint'; sub = 'Arrêt complet : rallumage uniquement avec le bouton du PC.'; }
-  else if (!awake && !pending && st.power === 'ended') { title = 'Arrêté'; sub = "Le PC a été arrêté ou redémarré depuis Windows. S'il redémarre, il réapparaît d'ici deux minutes ; sinon il faudra appuyer sur son bouton."; }
-  else if (!awake && !pending && st.power === 'restart' && now - at < 10 * 60e3) { title = 'Redémarrage…'; sub = 'Le PC revient dans une à deux minutes.'; }
-  else if (!awake && !pending && st.power === 'restart') { title = 'Pas de nouvelles'; sub = `Redémarrage lancé ${ago(now - at)}, sans retour du PC.`; }
-  else if (stale && !pending) { title = 'Pas de nouvelles'; sub = `Dernier signe de vie ${ago(now - at)}. Le PC est peut-être en veille ou éteint.`; }
-  else if (want === 'on') { title = 'Allumage demandé'; sub = st && st.power === 'shutdown' ? "Le PC est complètement éteint : il ne s'allumera qu'avec son bouton." : nw ? `Il s'allumera au prochain réveil, ${when(nw)}.` : 'Planning en pause : il ne se réveillera pas seul.'; }
-  else { title = 'En veille'; sub = nw ? `Prochain réveil ${when(nw)}.` : 'Planning en pause.'; }
+  else if (st.power === 'restart' && now - at < 10 * 60e3) { title = 'Redémarrage…'; sub = 'Le PC revient dans une à deux minutes.'; }
+  else if (st.power === 'restart') { title = 'Pas de nouvelles'; sub = `Redémarrage lancé ${ago(now - at)}, sans retour du PC. Essayez l'interrupteur.`; }
+  else if (st.power === 'shutdown' || st.power === 'ended') { title = 'Éteint'; sub = "Rallumez-le avec l'interrupteur."; }
+  else if (stale) { title = 'Pas de nouvelles'; sub = `Dernier signe de vie ${ago(now - at)}. Le PC est peut-être en veille ou éteint.`; }
+  else { title = 'En veille'; sub = "Rallumez-le avec l'interrupteur."; }
 
   $('state').textContent = title; $('sub').textContent = sub;
   const sw = $('sw');
@@ -207,25 +172,10 @@ function render() {
   sw.classList.toggle('pending', pending);
   $('refresh').hidden = !awake;
 
-  $('next').textContent = !st ? '—' : !awake && (st.power === 'shutdown' || st.power === 'ended') ? 'Aucun (PC éteint)' : awake && want === 'on' ? 'PC allumé' : nw ? when(nw) : 'Planning en pause';
   const c = $('claude');
-  c.textContent = !st ? '—' : awake && st.claude ? 'Actif' : awake ? 'Arrêté' : 'En veille';
+  c.textContent = !st ? '—' : awake && st.claude ? 'Actif' : awake ? 'Arrêté' : 'Indisponible';
   c.className = awake && st.claude ? 'ok-t' : '';
   $('seen').textContent = st ? ago(now - at) : '—';
-
-  const p = st && st.planning;
-  if (p) {
-    const pl = p.plages || [{ debut: p.debut, fin: p.fin, intervalleMinutes: p.intervalleMinutes }];
-    $('plan').innerHTML = '';
-    for (const r of pl) {
-      const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span');
-      a.textContent = `${r.debut.replace(':', ' h ')} → ${r.fin === '00:00' ? 'minuit' : r.fin.replace(':', ' h ')}`;
-      const n = Number(r.intervalleMinutes);
-      b.textContent = n % 60 === 0 ? (n === 60 ? 'toutes les heures' : `toutes les ${n / 60} h`) : `toutes les ${n} min`;
-      li.append(a, b); $('plan').append(li);
-    }
-    $('days').textContent = p.actif === false ? 'Planning en pause.' : 'Jours : ' + (p.jours || []).join(', ') + '.';
-  }
 }
 
 function setNet(s) {
@@ -257,40 +207,45 @@ async function send(body) {
 let tt;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2800); }
 
+// Interrupteur : OFF = arrêt complet du PC (avec confirmation), ON = Wake-on-LAN via le raccourci iPhone
 $('sw').addEventListener('click', async () => {
-  const sw = $('sw'), next = sw.getAttribute('aria-checked') === 'true' ? 'off' : 'on';
-  const prev = cmd;
-  cmd = { c: next, time: Date.now() }; put('pcl-cmd', cmd); render();
   if (navigator.vibrate) navigator.vibrate(15);
-  sw.disabled = true;
-  try { await send(next); toast(next === 'on' ? 'Demande d’allumage envoyée' : 'Demande de mise en veille envoyée'); }
-  catch { cmd = prev; put('pcl-cmd', cmd); render(); toast("Échec de l'envoi. Vérifiez la connexion."); }
-  finally { sw.disabled = false; }
+  if ($('sw').getAttribute('aria-checked') === 'true') { ask('shutdown'); return; }
+  cmd = { c: 'on', time: Date.now() }; put('pcl-cmd', cmd); render();
+  // « on » sur le canal : si le PC est déjà réveillé mais en mode off, il passe en mode on et lance Claude
+  send('on').catch(() => {});
+  location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(WAKE_SHORTCUT);
 });
 $('refresh').addEventListener('click', async () => {
   try { await send('status'); toast('État demandé au PC'); } catch { toast("Échec de l'envoi."); }
 });
-// Redémarrage / arrêt complet, avec confirmation dans la page
+// Arrêt (interrupteur), redémarrage, mise en veille : confirmation dans la page
 const POWER = {
+  shutdown: { cmd: 'arret', c: 'off', btn: 'Éteindre', ok: 'Arrêt demandé',
+    txt: "Éteindre le PC ? Les applications seront fermées sans enregistrer. Vous pourrez le rallumer avec l'interrupteur." },
   restart: { cmd: 'redemarrage', btn: 'Redémarrer', ok: 'Redémarrage demandé',
     txt: 'Redémarrer le PC ? Les applications ouvertes seront fermées sans enregistrer. Il redevient pilotable en une à deux minutes.' },
-  shutdown: { cmd: 'arret', btn: 'Éteindre', ok: 'Arrêt complet demandé',
-    txt: "Éteindre complètement le PC ? Les applications seront fermées sans enregistrer, et il ne pourra plus être rallumé à distance : il faudra appuyer sur son bouton." }
+  sleep: { cmd: 'off', c: 'off', btn: 'Mettre en veille', ok: 'Mise en veille demandée',
+    txt: "Mettre le PC en veille ? Les applications restent ouvertes. Vous pourrez le réveiller avec l'interrupteur." }
 };
 let powerAsk = null;
-document.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => {
-  powerAsk = b.dataset.p;
-  const p = POWER[powerAsk], at = st ? Date.parse(st.at) : 0;
-  const awake = !!(st && st.awake && Date.now() - at < ALIVE_MS), nw = nextWake(st && st.planning);
-  $('cTxt').textContent = p.txt + (awake ? '' : nw ? ` Le PC est en veille : ce sera fait à son prochain réveil, ${when(nw)}.` : ' Le PC est en veille et le planning est en pause : rien ne se passera avant son prochain réveil.');
+function ask(k) {
+  powerAsk = k;
+  const p = POWER[k];
+  $('cTxt').textContent = p.txt + (isAwake() ? '' : " Le PC ne semble pas allumé : il ne recevra pas la demande.");
   $('cYes').textContent = p.btn;
   $('confirm').hidden = false;
-}));
+  $('confirm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+document.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => ask(b.dataset.p)));
 $('cNo').addEventListener('click', () => { $('confirm').hidden = true; powerAsk = null; });
 $('cYes').addEventListener('click', async () => {
   const p = POWER[powerAsk]; if (!p) return;
   $('confirm').hidden = true; powerAsk = null;
-  try { await send(p.cmd); toast(p.ok); } catch { toast("Échec de l'envoi. Vérifiez la connexion."); }
+  const prev = cmd;
+  if (p.c) { cmd = { c: p.c, time: Date.now() }; put('pcl-cmd', cmd); render(); }
+  try { await send(p.cmd); toast(p.ok); }
+  catch { cmd = prev; put('pcl-cmd', cmd); render(); toast("Échec de l'envoi. Vérifiez la connexion."); }
 });
 $('reset').addEventListener('click', () => { $('topicIn').value = topic || ''; $('setup').hidden = false; $('app').hidden = true; $('net').hidden = true; });
 $('setupForm').addEventListener('submit', e => {
