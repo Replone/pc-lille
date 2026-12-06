@@ -73,8 +73,6 @@ h1{font-size:20px;font-weight:700;margin:0;letter-spacing:-.01em}
 .btn.primary{background:var(--ink);color:var(--bg)}
 .btn.danger-fill{background:var(--err);color:#fff}
 .btn:focus-visible,input:focus-visible,.icon-btn:focus-visible,.link:focus-visible{outline:3px solid var(--on);outline-offset:2px}
-footer{display:flex;justify-content:center;margin-top:6px}
-.link{background:none;border:0;color:var(--mute);font:inherit;font-size:13px;cursor:pointer;min-height:40px;padding:0 12px}
 
 /* Confirmation : feuille qui monte par-dessus la page (aucun défilement) */
 #sheet{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45);z-index:5}
@@ -101,6 +99,7 @@ input{font:inherit;font-size:16px;width:100%;min-height:48px;padding:0 14px;bord
     <div class="hdr-r">
       <div class="net" id="net"><span class="dot"></span><span id="netTxt">Connexion…</span></div>
       <button class="icon-btn" id="refresh" hidden aria-label="Actualiser l'état"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg></button>
+      <button class="icon-btn" id="reset" hidden aria-label="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
   </header>
 
@@ -132,7 +131,6 @@ input{font:inherit;font-size:16px;width:100%;min-height:48px;padding:0 14px;bord
       <button class="btn" data-p="sleep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>Veille</button>
     </div>
 
-    <footer><button class="link" id="reset">Réglages</button></footer>
   </div>
 </main>
 
@@ -277,7 +275,7 @@ $('cYes').addEventListener('click', async () => {
   try { await send(p.cmd); toast(p.ok); }
   catch { cmd = prev; put('pcl-cmd', cmd); render(); toast("Échec de l'envoi. Vérifiez la connexion."); }
 });
-$('reset').addEventListener('click', () => { $('topicIn').value = topic || ''; $('wakeIn').value = wake || ''; $('setup').hidden = false; $('app').hidden = true; $('net').hidden = true; $('refresh').hidden = true; });
+$('reset').addEventListener('click', () => { $('topicIn').value = topic || ''; $('wakeIn').value = wake || ''; $('setup').hidden = false; $('app').hidden = true; $('net').hidden = true; $('refresh').hidden = true; $('reset').hidden = true; });
 $('setupForm').addEventListener('submit', e => {
   e.preventDefault();
   const v = $('topicIn').value.trim();
@@ -292,7 +290,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && to
 setInterval(render, 30e3);
 
 function start() {
-  $('setup').hidden = !!topic; $('app').hidden = !topic; $('net').hidden = !topic;
+  $('setup').hidden = !!topic; $('app').hidden = !topic; $('net').hidden = !topic; $('reset').hidden = !topic;
   if (topic) { render(); connect(); }
 }
 start();
