@@ -14,90 +14,84 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
-  --bg:light-dark(#f4f5f2,#101214);--ink:light-dark(#121417,#eef0ee);--mute:light-dark(#5d6461,#9aa19d);
-  --card:light-dark(#ffffff,#1a1d20);--line:light-dark(#e3e5e1,#2a2e32);
-  --plate:light-dark(#fbfbf9,#23272b);--track:light-dark(#d9dcd8,#3a3f44);
-  --on:#16a34a;--onglow:rgba(22,163,74,.35);--warn:#d97706;--err:#dc2626}
+  --bg:light-dark(#f4f5f2,#101214);--ink:light-dark(#121417,#eef0ee);--mute:light-dark(#5d6461,#8d948f);
+  --card:light-dark(#ffffff,#1a1d20);--soft:light-dark(#eceee9,#1b1e21);--line:light-dark(#e3e5e1,#2a2e32);
+  --plate:light-dark(#fbfbf9,#212428);--track:light-dark(#d9dcd8,#363b40);
+  --on:#16a34a;--onglow:rgba(22,163,74,.3);--warn:#d97706;--err:#dc2626}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0}
+html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  padding:max(env(safe-area-inset-top),24px) 18px calc(env(safe-area-inset-bottom) + 32px);min-height:100dvh;-webkit-tap-highlight-color:transparent}
-main{max-width:440px;margin:0 auto;display:grid;gap:24px}
-header{display:flex;align-items:center;justify-content:space-between;padding:8px 6px 4px}
-h1{font-size:22px;font-weight:700;margin:0;letter-spacing:-.01em}
+  -webkit-tap-highlight-color:transparent;overflow:hidden}
+/* Une seule page, sans défilement : tout tient dans la hauteur de l'écran */
+main{max-width:440px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;
+  padding:max(env(safe-area-inset-top),20px) 22px max(env(safe-area-inset-bottom),16px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+h1{font-size:20px;font-weight:700;margin:0;letter-spacing:-.01em}
+.hdr-r{display:flex;align-items:center;gap:6px}
 .net{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--mute)}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--mute);flex:none}
 .net.ok .dot{background:var(--on)}.net.ko .dot{background:var(--err)}
-#app{display:grid;gap:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:20px}
-.icon-btn{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--mute);cursor:pointer;padding:0}
+.icon-btn{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:0;background:none;color:var(--mute);cursor:pointer;padding:0}
 .icon-btn svg{width:18px;height:18px}
-.hdr-r{display:flex;align-items:center;gap:12px}
-/* Bloc principal : pastille d'état, titre, interrupteur. data-s = on / off / wait */
-.hero{position:relative;overflow:hidden;display:grid;justify-items:center;text-align:center;gap:14px;padding:22px 20px 30px}
-.hero::before{content:"";position:absolute;inset:-40% -20% auto;height:80%;background:radial-gradient(closest-side,var(--onglow),transparent);
-  opacity:0;transition:opacity .5s;pointer-events:none}
-.hero[data-s=on]::before{opacity:1}
-.pill{position:relative;display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px;
-  background:light-dark(#eef0ec,#24282c);color:var(--mute)}
-.pill .dot{width:8px;height:8px}
-.hero[data-s=on] .pill{color:var(--on);background:light-dark(#e3f5e9,#14301f)}.hero[data-s=on] .pill .dot{background:var(--on);box-shadow:0 0 0 4px var(--onglow)}
-.hero[data-s=wait] .pill{color:var(--warn);background:light-dark(#fdf0dc,#33260f)}.hero[data-s=wait] .pill .dot{background:var(--warn);animation:blink 1s infinite}
-@keyframes blink{50%{opacity:.25}}
-#state{position:relative;font-size:38px;line-height:1.05;font-weight:700;margin:4px 0 0;letter-spacing:-.025em;text-wrap:balance}
-#sub{position:relative;margin:-4px 0 10px;color:var(--mute);font-size:15px;line-height:1.45;text-wrap:balance;max-width:30ch}
-/* L'interrupteur : une plaque murale marquée I / O, le levier monte pour allumer */
-.plate{position:relative;border:0;background:var(--plate);width:148px;height:232px;border-radius:32px;display:grid;place-items:center;cursor:pointer;
-  box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 14px 34px rgba(0,0,0,.22),0 2px 6px rgba(0,0,0,.12);transition:box-shadow .3s}
-.plate::before,.plate::after{position:absolute;left:0;right:0;font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--mute);opacity:.6}
-.plate::before{content:"I";top:10px}.plate::after{content:"O";bottom:9px}
+
+#app{flex:1;display:flex;flex-direction:column;min-height:0}
+.hero{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px}
+#state{font-size:clamp(30px,8vw,38px);line-height:1.1;font-weight:700;margin:0;letter-spacing:-.025em}
+#sub{margin:0 0 clamp(16px,4dvh,32px);color:var(--mute);font-size:15px;line-height:1.45;text-wrap:balance;max-width:28ch}
+
+/* Interrupteur mural : le levier monte pour allumer ; le bouton blanc affiche I (allumé) ou O (éteint) */
+.plate{--t:clamp(128px,27dvh,176px);--w:calc(var(--t) * .54);--k:calc(var(--w) - 14px);
+  border:0;padding:0;background:var(--plate);width:calc(var(--w) + 50px);height:calc(var(--t) + 50px);border-radius:30px;
+  display:grid;place-items:center;cursor:pointer;box-shadow:0 14px 34px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.1);transition:box-shadow .3s}
 .plate:focus-visible{outline:3px solid var(--on);outline-offset:4px}
-.track{position:relative;width:84px;height:160px;border-radius:42px;background:var(--track);transition:background .25s;
-  box-shadow:inset 0 2px 8px rgba(0,0,0,.25)}
-.knob{position:absolute;left:7px;top:83px;width:70px;height:70px;border-radius:35px;background:linear-gradient(#fff,#eceeea);display:grid;place-items:center;color:#9aa19d;
-  box-shadow:0 6px 14px rgba(0,0,0,.3),0 -2px 0 rgba(0,0,0,.06) inset;transition:top .3s cubic-bezier(.3,1.4,.5,1),color .25s}
-.knob svg{width:26px;height:26px}
+.track{position:relative;width:var(--w);height:var(--t);border-radius:calc(var(--w) / 2);background:var(--track);transition:background .25s;
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.22)}
+.knob{position:absolute;left:7px;top:calc(var(--t) - var(--k) - 7px);width:var(--k);height:var(--k);border-radius:50%;
+  background:linear-gradient(#fff,#eceeea);display:grid;place-items:center;color:#9aa19d;font-size:calc(var(--k) * .36);font-weight:700;
+  box-shadow:0 6px 14px rgba(0,0,0,.28),0 -2px 0 rgba(0,0,0,.06) inset;transition:top .3s cubic-bezier(.3,1.4,.5,1),color .25s}
+.knob::after{content:"O"}
+.plate[aria-checked=true] .knob::after{content:"I"}
 .plate[aria-checked=true] .track{background:var(--on)}
 .plate[aria-checked=true] .knob{top:7px;color:var(--on)}
-.plate[aria-checked=true]{box-shadow:0 0 0 8px var(--onglow),0 14px 34px rgba(0,0,0,.22)}
-.plate.pending .track{background:repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 10px,transparent 10px 20px),var(--warn)}
+.plate[aria-checked=true]{box-shadow:0 0 0 8px var(--onglow),0 14px 34px rgba(0,0,0,.18)}
+.plate.pending .track{background:repeating-linear-gradient(135deg,rgba(255,255,255,.2) 0 10px,transparent 10px 20px),var(--warn)}
 .plate.pending .knob{color:var(--warn)}
-.plate:disabled{opacity:.5;cursor:default}
-/* Tuiles d'information */
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.tile{display:grid;gap:10px;padding:16px}
-.tile .ico{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:light-dark(#eef0ec,#24282c);color:var(--mute)}
-.tile .ico svg{width:18px;height:18px}
-.tile dt{color:var(--mute);font-size:13px;line-height:1.3}.tile dd{margin:2px 0 0;font-weight:700;font-size:17px;line-height:1.25}
-.tile.ok .ico{background:light-dark(#e3f5e9,#14301f);color:var(--on)}
-.tiles dl{margin:0}
-.ok-t{color:var(--on)}.warn-t{color:var(--warn)}
-h2{font-size:13px;font-weight:600;margin:0 0 12px;color:var(--mute);letter-spacing:.04em;text-transform:uppercase}
-.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.btn{font:inherit;font-size:15px;font-weight:600;min-height:48px;padding:0 18px;border-radius:14px;border:1px solid var(--line);
-  background:var(--card);color:var(--ink);cursor:pointer}
-.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.btn:focus-visible,input:focus-visible,.icon-btn:focus-visible{outline:3px solid var(--on);outline-offset:2px}
-.btn.danger-fill{background:var(--err);border-color:var(--err);color:#fff}
+
+/* Ligne d'infos discrète */
+.meta{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 18px;margin:clamp(12px,3dvh,24px) 0 14px;font-size:14px;color:var(--mute)}
+.meta span{display:inline-flex;align-items:center;gap:7px}
+.meta b{font-weight:600;color:var(--ink)}
+.meta .ok-t{color:var(--on)}
+#claudeDot.on{background:var(--on)}
+
 .pw{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.pw .btn{display:grid;justify-items:center;gap:8px;padding:16px 10px;min-height:96px;background:light-dark(#f7f8f5,#202428);border-color:transparent}
-.pw .btn svg{width:24px;height:24px;color:var(--mute)}
-.pw .btn:active{transform:scale(.98)}
-.pw .btn:disabled{opacity:.4;cursor:default;transform:none}
-#confirm{margin-top:14px;padding:16px;border-radius:16px;background:light-dark(#fdecec,#2c1718)}
-#confirm p{margin:0 0 14px;line-height:1.5;font-size:15px}
-#confirm .actions .btn{flex:1}
-footer{display:flex;justify-content:center;padding:4px 0 8px}
-.link{display:inline-flex;align-items:center;gap:8px;background:none;border:0;color:var(--mute);font:inherit;font-size:14px;cursor:pointer;min-height:44px;padding:0 12px}
-.link svg{width:16px;height:16px}
+.btn{font:inherit;font-size:15px;font-weight:600;min-height:52px;padding:0 14px;border-radius:16px;border:0;
+  background:var(--soft);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px}
+.btn svg{width:19px;height:19px;color:var(--mute);flex:none}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.35;cursor:default;transform:none}
+.btn.primary{background:var(--ink);color:var(--bg)}
+.btn.danger-fill{background:var(--err);color:#fff}
+.btn:focus-visible,input:focus-visible,.icon-btn:focus-visible,.link:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+footer{display:flex;justify-content:center;margin-top:6px}
+.link{background:none;border:0;color:var(--mute);font:inherit;font-size:13px;cursor:pointer;min-height:40px;padding:0 12px}
+
+/* Confirmation : feuille qui monte par-dessus la page (aucun défilement) */
+#sheet{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45);z-index:5}
+#confirm{width:100%;max-width:440px;background:var(--card);border-radius:24px 24px 0 0;
+  padding:22px 22px max(env(safe-area-inset-bottom),20px);animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+#confirm p{margin:0 0 18px;line-height:1.5}
+#confirm .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
 #toast{position:fixed;left:50%;bottom:max(env(safe-area-inset-bottom),20px);transform:translate(-50%,140%);background:var(--ink);color:var(--bg);
-  padding:12px 18px;border-radius:12px;font-size:15px;transition:transform .25s,visibility .25s;max-width:calc(100% - 32px);visibility:hidden}
+  padding:12px 18px;border-radius:12px;font-size:15px;transition:transform .25s,visibility .25s;max-width:calc(100% - 32px);visibility:hidden;z-index:6}
 #toast.show{transform:translate(-50%,0);visibility:visible}
-#setup{display:grid;gap:14px}
-#setup p{margin:0;color:var(--mute)}
+#setup{display:grid;gap:14px;margin-top:20px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;overflow:auto}
+#setup p{margin:0;color:var(--mute);font-size:15px}
 input{font:inherit;font-size:16px;width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 [hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -110,60 +104,51 @@ input{font:inherit;font-size:16px;width:100%;min-height:48px;padding:0 14px;bord
     </div>
   </header>
 
-  <section class="card" id="setup" hidden>
-    <h2 style="margin:0;color:var(--ink);font-size:18px">Configuration</h2>
-    <p>Saisissez le nom de votre canal ntfy. Il reste enregistré sur ce téléphone uniquement.</p>
+  <section id="setup" hidden>
+    <h2 style="margin:0;font-size:18px">Réglages</h2>
+    <p>Nom du canal ntfy. Il reste enregistré sur ce téléphone uniquement.</p>
     <form id="setupForm" style="display:grid;gap:14px">
       <input id="topicIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="nom-du-canal" aria-label="Nom du canal ntfy">
-      <p>Lien d'allumage : dans HTTP Shortcuts, appui long sur le raccourci « Allumer PC Lille » → Afficher les infos, puis copiez le lien ici.</p>
+      <p>Lien d'allumage : dans HTTP Shortcuts, appui long sur « Allumer PC Lille » → Afficher les infos, puis copiez le lien ici.</p>
       <input id="wakeIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http-shortcuts://…" aria-label="Lien d'allumage HTTP Shortcuts">
     </form>
-    <div class="actions"><button class="btn primary" form="setupForm">Enregistrer</button></div>
+    <button class="btn primary" form="setupForm">Enregistrer</button>
   </section>
 
   <div id="app" hidden>
-    <section class="card hero" id="hero" data-s="off">
-      <span class="pill"><span class="dot"></span><span id="pillTxt">…</span></span>
+    <section class="hero">
       <p id="state">…</p>
       <p id="sub"></p>
-      <button class="plate" id="sw" role="switch" aria-checked="false" aria-label="Interrupteur du PC"><span class="track"><span class="knob">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>
-      </span></span></button>
+      <button class="plate" id="sw" role="switch" aria-checked="false" aria-label="Interrupteur du PC"><span class="track"><span class="knob"></span></span></button>
     </section>
 
-    <div class="tiles">
-      <dl class="card tile" id="claudeTile">
-        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="m8 9 2 2-2 2M13 13h3"/></svg></span>
-        <div><dt>Claude Remote Control</dt><dd id="claude">—</dd></div>
-      </dl>
-      <dl class="card tile">
-        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
-        <div><dt>Dernier contact</dt><dd id="seen">—</dd></div>
-      </dl>
+    <div class="meta">
+      <span><span class="dot" id="claudeDot"></span>Claude <b id="claude">—</b></span>
+      <span>Vu <b id="seen">—</b></span>
     </div>
 
-    <section class="card">
-      <h2>Alimentation</h2>
-      <div class="pw">
-        <button class="btn" data-p="restart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 4v5h5"/></svg>Redémarrer</button>
-        <button class="btn" data-p="sleep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>Mise en veille</button>
-      </div>
-      <div id="confirm" hidden>
-        <p id="cTxt"></p>
-        <div class="actions"><button class="btn" id="cNo">Annuler</button><button class="btn danger-fill" id="cYes">Confirmer</button></div>
-      </div>
-    </section>
+    <div class="pw">
+      <button class="btn" data-p="restart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 4v5h5"/></svg>Redémarrer</button>
+      <button class="btn" data-p="sleep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>Veille</button>
+    </div>
 
-    <footer><button class="link" id="reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Réglages</button></footer>
+    <footer><button class="link" id="reset">Réglages</button></footer>
   </div>
 </main>
+
+<div id="sheet" hidden>
+  <div id="confirm" role="dialog" aria-modal="true" aria-labelledby="cTxt">
+    <p id="cTxt"></p>
+    <div class="row"><button class="btn" id="cNo">Annuler</button><button class="btn danger-fill" id="cYes">Confirmer</button></div>
+  </div>
+</div>
 <div id="toast" role="status"></div>
 
 <script>
 {
 const SRV = 'https://ntfy.sh', ALIVE_MS = 70 * 60e3, PENDING_MS = 5 * 60e3;
 // Une page web ne peut pas envoyer le paquet Wake-on-LAN : l'allumage passe par un raccourci de l'appli
-// Android « HTTP Shortcuts » (script wakeOnLan), ouvert par son lien http-shortcuts://<id>, saisi dans les réglages.
+// Android « HTTP Shortcuts » (Wake-on-LAN), ouvert par son lien http-shortcuts://<id>, saisi dans les réglages.
 const $ = id => document.getElementById(id);
 const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -177,7 +162,7 @@ function ago(ms) {
   const h = Math.round(m / 60);
   return h < 48 ? `il y a ${h} h` : `il y a ${Math.round(h / 24)} j`;
 }
-// Commandes lues sur le canal : « on » = allumer, « arret » (interrupteur) ou « off » (mise en veille) = PC qui s'arrête
+// Commandes lues sur le canal : « on » = allumer, « arret » (interrupteur) ou « off » (veille) = PC qui s'arrête
 const parseCmd = s => {
   s = String(s || '').trim().toLowerCase();
   if (/^(on|allume|reveil|réveil|start)$/.test(s)) return 'on';
@@ -197,29 +182,26 @@ function render() {
   const want = pending ? cmd.c : (awake ? 'on' : 'off');
   const stale = !!(st && st.awake && !awake);
   let title, sub;
-  if (pending && want === 'on') { title = 'Allumage…'; sub = "Le PC démarre. Il apparaîtra ici d'ici une à deux minutes."; }
+  if (pending && want === 'on') { title = 'Allumage…'; sub = "Le PC démarre, une à deux minutes."; }
   else if (pending) { title = 'Arrêt…'; sub = "Le PC s'éteint."; }
-  else if (!st) { title = 'État inconnu'; sub = "Le PC n'a encore rien publié. Allumez-le avec l'interrupteur."; }
+  else if (!st) { title = 'État inconnu'; sub = "Allumez-le avec l'interrupteur."; }
   else if (awake) { title = 'Allumé'; sub = st.mode === 'on' ? 'Prêt à être piloté à distance.' : 'Allumé sur place.'; }
-  else if (st.power === 'restart' && now - at < 10 * 60e3) { title = 'Redémarrage…'; sub = 'Le PC revient dans une à deux minutes.'; }
-  else if (st.power === 'restart') { title = 'Pas de nouvelles'; sub = `Redémarrage lancé ${ago(now - at)}, sans retour du PC. Essayez l'interrupteur.`; }
+  else if (st.power === 'restart' && now - at < 10 * 60e3) { title = 'Redémarrage…'; sub = 'Retour dans une à deux minutes.'; }
+  else if (st.power === 'restart') { title = 'Pas de nouvelles'; sub = `Redémarrage lancé ${ago(now - at)}, sans retour.`; }
   else if (st.power === 'shutdown' || st.power === 'ended') { title = 'Éteint'; sub = "Rallumez-le avec l'interrupteur."; }
-  else if (stale) { title = 'Pas de nouvelles'; sub = `Dernier signe de vie ${ago(now - at)}. Le PC est peut-être en veille ou éteint.`; }
-  else { title = 'En veille'; sub = "Rallumez-le avec l'interrupteur."; }
+  else if (stale) { title = 'Pas de nouvelles'; sub = `Dernier signe de vie ${ago(now - at)}.`; }
+  else { title = 'En veille'; sub = "Réveillez-le avec l'interrupteur."; }
 
   $('state').textContent = title; $('sub').textContent = sub;
-  const s = pending ? 'wait' : awake ? 'on' : 'off';
-  $('hero').dataset.s = s;
-  $('pillTxt').textContent = s === 'wait' ? 'En cours' : s === 'on' ? 'En ligne' : 'Hors ligne';
   const sw = $('sw');
   sw.setAttribute('aria-checked', want === 'on');
   sw.classList.toggle('pending', pending);
   $('refresh').hidden = !awake;
 
-  const c = $('claude');
-  c.textContent = !st ? '—' : awake && st.claude ? 'Actif' : awake ? 'Arrêté' : 'Indisponible';
-  c.className = awake && st.claude ? 'ok-t' : '';
-  $('claudeTile').classList.toggle('ok', !!(awake && st.claude));
+  const on = !!(awake && st.claude), c = $('claude');
+  c.textContent = !st ? '—' : on ? 'actif' : awake ? 'arrêté' : 'indisponible';
+  c.className = on ? 'ok-t' : '';
+  $('claudeDot').classList.toggle('on', on);
   document.querySelectorAll('[data-p]').forEach(b => b.disabled = !awake);
   $('seen').textContent = st ? ago(now - at) : '—';
 }
@@ -254,7 +236,7 @@ let tt;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2800); }
 
 // Interrupteur : OFF = arrêt complet du PC (avec confirmation), ON = Wake-on-LAN via HTTP Shortcuts
-$('sw').addEventListener('click', async () => {
+$('sw').addEventListener('click', () => {
   if (navigator.vibrate) navigator.vibrate(15);
   if ($('sw').getAttribute('aria-checked') === 'true') { ask('shutdown'); return; }
   if (!wake) { toast("Ajoutez d'abord le lien d'allumage dans Réglages."); return; }
@@ -266,14 +248,14 @@ $('sw').addEventListener('click', async () => {
 $('refresh').addEventListener('click', async () => {
   try { await send('status'); toast('État demandé au PC'); } catch { toast("Échec de l'envoi."); }
 });
-// Arrêt (interrupteur), redémarrage, mise en veille : confirmation dans la page
+// Arrêt (interrupteur), redémarrage, mise en veille : confirmation dans une feuille
 const POWER = {
   shutdown: { cmd: 'arret', c: 'off', btn: 'Éteindre', ok: 'Arrêt demandé',
-    txt: "Éteindre le PC ? Les applications seront fermées sans enregistrer. Vous pourrez le rallumer avec l'interrupteur." },
+    txt: "Éteindre le PC ? Les applications seront fermées sans enregistrer." },
   restart: { cmd: 'redemarrage', btn: 'Redémarrer', ok: 'Redémarrage demandé',
-    txt: 'Redémarrer le PC ? Les applications ouvertes seront fermées sans enregistrer. Il redevient pilotable en une à deux minutes.' },
+    txt: 'Redémarrer le PC ? Les applications seront fermées sans enregistrer.' },
   sleep: { cmd: 'off', c: 'off', btn: 'Mettre en veille', ok: 'Mise en veille demandée',
-    txt: "Mettre le PC en veille ? Les applications restent ouvertes. Vous pourrez le réveiller avec l'interrupteur." }
+    txt: "Mettre le PC en veille ? Les applications restent ouvertes." }
 };
 let powerAsk = null;
 function ask(k) {
@@ -281,20 +263,21 @@ function ask(k) {
   const p = POWER[k];
   $('cTxt').textContent = p.txt + (isAwake() ? '' : " Le PC ne semble pas allumé : il ne recevra pas la demande.");
   $('cYes').textContent = p.btn;
-  $('confirm').hidden = false;
-  $('confirm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  $('sheet').hidden = false;
 }
+const closeSheet = () => { $('sheet').hidden = true; powerAsk = null; };
 document.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => ask(b.dataset.p)));
-$('cNo').addEventListener('click', () => { $('confirm').hidden = true; powerAsk = null; });
+$('cNo').addEventListener('click', closeSheet);
+$('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
 $('cYes').addEventListener('click', async () => {
   const p = POWER[powerAsk]; if (!p) return;
-  $('confirm').hidden = true; powerAsk = null;
+  closeSheet();
   const prev = cmd;
   if (p.c) { cmd = { c: p.c, time: Date.now() }; put('pcl-cmd', cmd); render(); }
   try { await send(p.cmd); toast(p.ok); }
   catch { cmd = prev; put('pcl-cmd', cmd); render(); toast("Échec de l'envoi. Vérifiez la connexion."); }
 });
-$('reset').addEventListener('click', () => { $('topicIn').value = topic || ''; $('wakeIn').value = wake || ''; $('setup').hidden = false; $('app').hidden = true; $('net').hidden = true; });
+$('reset').addEventListener('click', () => { $('topicIn').value = topic || ''; $('wakeIn').value = wake || ''; $('setup').hidden = false; $('app').hidden = true; $('net').hidden = true; $('refresh').hidden = true; });
 $('setupForm').addEventListener('submit', e => {
   e.preventDefault();
   const v = $('topicIn').value.trim();
